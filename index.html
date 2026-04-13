@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>De Keyser — Symbiotic Art</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Manrope:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #fafafa;
+    font-family: 'Manrope', sans-serif;
+    color: #1a1a1a;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Artist name — top left */
+  .artist {
+    position: fixed; top: 20px; left: 24px;
+    font-size: 12px; font-weight: 300; letter-spacing: 0.15em;
+    text-transform: uppercase; z-index: 10;
+  }
+
+  /* About button — top right */
+  .about-btn {
+    position: fixed; top: 20px; right: 24px;
+    font-size: 12px; font-weight: 300; letter-spacing: 0.15em;
+    text-transform: uppercase; z-index: 10;
+    cursor: pointer; background: none; border: none;
+    font-family: 'Manrope', sans-serif; color: #1a1a1a;
+  }
+  .about-btn:hover { opacity: 0.5; }
+
+  /* Canvas area */
+  .canvas-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    position: relative;
+  }
+  .canvas-frame {
+    background: #000;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.08);
+    transform-origin: center top;
+  }
+  .canvas-frame canvas { display: block; }
+
+  /* Navigation zones */
+  .nav-zone {
+    position: absolute; top: 0; width: 33%; height: 100%;
+    cursor: pointer; z-index: 5;
+  }
+  .nav-zone.left { left: 0; }
+  .nav-zone.right { right: 0; }
+
+  /* Info line below canvas */
+  .info {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7.5px; font-weight: 300;
+    letter-spacing: 0.08em;
+    opacity: 0.25;
+    text-align: center;
+  }
+
+  /* About overlay */
+  .about-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(250,250,250,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    overflow-y: auto;
+    padding: 80px 24px 60px;
+  }
+  .about-overlay.open { display: flex; justify-content: center; }
+  .about-content {
+    max-width: 600px; width: 100%;
+  }
+  .about-close {
+    position: fixed; top: 20px; right: 24px;
+    font-size: 12px; font-weight: 300; letter-spacing: 0.15em;
+    text-transform: uppercase; z-index: 101;
+    cursor: pointer; background: none; border: none;
+    font-family: 'Manrope', sans-serif; color: #1a1a1a;
+  }
+  .about-content h2 {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.15em;
+    text-transform: uppercase; margin: 0 0 20px;
+  }
+  .about-content h3 {
+    font-size: 10px; font-weight: 400; letter-spacing: 0.12em;
+    text-transform: uppercase; opacity: 0.5;
+    margin: 32px 0 12px;
+  }
+  .about-content p {
+    font-size: 12px; font-weight: 300; line-height: 1.8;
+    opacity: 0.7; margin: 0 0 12px;
+  }
+  .about-content table {
+    width: 100%; border-collapse: collapse;
+    margin: 12px 0 24px;
+  }
+  .about-content th {
+    font-size: 9px; font-weight: 400; letter-spacing: 0.1em;
+    text-transform: uppercase; opacity: 0.4;
+    text-align: left; padding: 6px 8px;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .about-content td {
+    font-size: 11px; font-weight: 300; line-height: 1.6;
+    opacity: 0.6; padding: 8px;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+  }
+
+  @media (max-width: 640px) {
+    .artist { top: 12px; left: 14px; font-size: 10px; }
+    .about-btn, .about-close { top: 12px; right: 14px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="artist">Nikolai Grigoriev</div>
+<button class="about-btn" id="aboutBtn">About</button>
+
+<div class="canvas-wrap" id="canvasWrap">
+  <div class="canvas-frame" id="canvasFrame">
+    <div id="canvasHost"></div>
+  </div>
+  <div class="nav-zone left" id="navLeft"></div>
+  <div class="nav-zone right" id="navRight"></div>
+  <div class="info" id="info"></div>
+</div>
+
+<!-- About overlay -->
+<div class="about-overlay" id="aboutOverlay">
+  <button class="about-close" id="aboutClose">Close</button>
+  <div class="about-content">
+    <h2>Process</h2>
+    <p>This is symbiotic art. The artist's body is both subject and instrument. Each painting is generated from a single day of physiological data captured by a sensor worn during sleep — the body narrating itself in the grammar of oil on canvas.</p>
+    <p>Eleven biometric measurements taken across 97 consecutive days control every visual decision: how many marks appear, how confidently they are drawn, whether they break or hold, how the ground breathes or suffocates. The same data always produces the same painting. Nothing is decorative. Nothing is random.</p>
+
+    <h3>Source Signal</h3>
+    <p>Oura Ring Generation 3, worn nightly. Data spans January 17 to June 13, 2025. Each day yields heart rate variability, resting heart rate, sleep architecture, body temperature deviation, respiratory rate, and movement data.</p>
+
+    <h3>Primary Index</h3>
+    <p>The composite mood — an average of readiness, sleep quality, and heart rate variability — governs the fundamental character of each painting. On days of high coherence the canvas remains almost empty: a luminous chalky ground with a few spare, weighted marks placed with the certainty of a painter who slept well. On depleted days the ground darkens to a thin turbid wash and the marks fracture — hesitant gestures that start, stop, and lose their nerve.</p>
+
+    <h3>Biometric-to-Visual Mapping</h3>
+    <table>
+      <tr><th>Body / Sleep Signal</th><th>Visual Parameter</th></tr>
+      <tr><td>Readiness + Sleep + HRV (composite)</td><td>Ground luminosity — clean white or muddied wash</td></tr>
+      <tr><td>REM sleep percentage</td><td>Mark count — how many gestures the painter permits, 1 to 5</td></tr>
+      <tr><td>Readiness score</td><td>Mark scale — the physical size of each gesture</td></tr>
+      <tr><td>Heart rate variability</td><td>Line confidence — decisive continuous strokes or broken stuttering fragments</td></tr>
+      <tr><td>Resting heart rate</td><td>Tension angle — calm horizontals tilting toward anxious diagonals</td></tr>
+      <tr><td>Sleep efficiency</td><td>Compositional balance — marks centered in harmony or pushed to unsettled edges</td></tr>
+      <tr><td>Body temperature deviation</td><td>Ground temperature — warm ochre undertone or cool blue-gray</td></tr>
+      <tr><td>Restless periods</td><td>Erasure marks — field-colored smudges partly occluding previous gestures</td></tr>
+      <tr><td>Workout intensity</td><td>Accent stroke — one emphatic impasto gesture cutting across the composition</td></tr>
+      <tr><td>Deep sleep percentage</td><td>Stroke weight — heavier marks from deeper rest, thinner from shallow sleep</td></tr>
+      <tr><td>Sleep latency</td><td>Vertical drift — marks sink lower on the canvas the longer sleep took to arrive</td></tr>
+    </table>
+
+    <h3>Construction</h3>
+    <p>The painting is built in two passes. First the ground: on depleted days, a few sparse horizontal strokes of chalky pigment are dragged across the upper canvas with a large flat brush, leaving gaps and bare linen between them — enough to darken the field without filling it. Good days receive no ground treatment; the canvas breathes as bare white.</p>
+    <p>The second pass places the marks. De Keyser's vocabulary is minimal: horizontal lines, rectangles, vertical bars, dots, diagonal slashes. Each mark type is selected by the deterministic sequence. HRV controls whether the stroke is drawn as a single confident gesture or broken into stuttering segments. Restless periods generate field-colored erasure marks — pentimenti that partially obscure what came before, the painting correcting itself in its sleep. Workout data, when present, drives one final emphatic impasto accent that cuts across the field like a sudden exertion.</p>
+    <p>All marks are rendered through a bristle-physics oil simulation. The date string seeds a deterministic pseudorandom generator (Mulberry32), ensuring each day produces the same painting on any machine, at any time.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/p5@2.2.0/lib/p5.min.js"></script>
+<script src="p5.oil.js"></script>
+<script>
+// === PRNG ===
+function makeRNG(seed) {
+  let s = seed >>> 0;
+  return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function hashStr(str) { let h = 0; for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0; return Math.abs(h) || 1; }
+function norm(v, min, max) { if (v == null || isNaN(v)) return 0.5; return Math.max(0, Math.min(1, (v - min) / (max - min))); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// === NORMALIZE ===
+function normalizeDay(d) {
+  return {
+    readiness: norm(d.readinessScore, 19, 95),
+    sleep: norm(d.sleepScore, 20, 73),
+    hrv: norm(d.hrv, 14, 116),
+    rhr: norm(d.avgHeartRate, 52, 83),
+    deepPct: norm(d.deepSleepPct, 0.04, 0.25),
+    remPct: norm(d.remSleepPct, 0.03, 0.30),
+    efficiency: norm(d.efficiency, 60, 95),
+    restless: norm(d.restlessPeriods, 73, 495),
+    temp: d.tempDeviation || 0,
+    workoutIntensity: norm(d.workoutIntensity, 0, 24),
+    latency: norm(d.latency, 60, 6420),
+  };
+}
+
+// === CANVAS DIMENSIONS ===
+const CANVAS_W = 700;
+const CANVAS_H = 920;
+
+// === FIELD COLORS ===
+// Oil library amplifies any RGB difference into visible hue. Strict R=G=B only.
+function fieldColor(rng, m) {
+  const base = 85 + Math.floor(rng() * 20); // 85-105 neutral gray
+  return [base, base, base];
+}
+
+// === MARK COLORS ===
+function markColor(rng, m) {
+  const mood = (m.readiness + m.sleep + m.hrv) / 3;
+  if (mood > 0.5) {
+    // Good: near-black. Strict R=G=B to stay achromatic.
+    const base = 5 + Math.floor(rng() * 12); // 5-17
+    return [base, base, base];
+  } else {
+    // Bad: faded gray. Strict R=G=B.
+    const base = 55 + Math.floor(rng() * 18); // 55-73
+    return [base, base, base];
+  }
+}
+
+// === GROUND PAINTING ===
+function paintField(rng, m, W, H) {
+  const mood = (m.readiness + m.sleep + m.hrv) / 3;
+
+  if (mood > 0.5) {
+    // Good day: no field painting. Clean white canvas = clarity.
+    return;
+  }
+
+  // Bad day: sparse horizontal washes — NOT covering everything.
+  // Just 3-6 strokes in the upper portion, leaving gaps and bare canvas.
+  const fc = fieldColor(rng, m);
+  oil.pick('flatLarge');
+  oil.strokeWeight(25 + rng() * 15);
+
+  // Sparse: 2-4 strokes, not covering everything
+  const strokeCount = Math.round(lerp(2, 4, 1 - mood));
+  const zoneTop = -H * 0.35;
+  const zoneBottom = H * 0.15;
+
+  for (let i = 0; i < strokeCount; i++) {
+    const v = fc[0] + Math.round((rng() - 0.5) * 8);
+    oil.stroke(v, v, v); // strict gray
+    const y = lerp(zoneTop, zoneBottom, i / Math.max(1, strokeCount - 1)) + (rng() - 0.5) * 30;
+    const startX = -W * 0.35 + rng() * W * 0.1;
+    const endX = W * 0.05 + rng() * W * 0.25;
+    oil.line(startX, y, endX, y + (rng() - 0.5) * 3);
+  }
+}
+
+// === MARK PAINTING ===
+function paintMarks(rng, m, W, H) {
+  const mood = (m.readiness + m.sleep + m.hrv) / 3;
+
+  // Mark count: REM % → 1–5 gestures
+  const markCount = Math.max(1, Math.round(lerp(1, 5, m.remPct)));
+
+  // Mark scale: readiness → size
+  const baseScale = lerp(0.10, 0.45, m.readiness);
+
+  // Line confidence: HRV
+  const confidence = m.hrv;
+
+  // Tension: RHR → angle
+  const tension = m.rhr;
+
+  // Balance: efficiency → centered vs off-kilter
+  const balance = m.efficiency;
+
+  // Stroke weight base: deep sleep → heavier marks
+  const weightBase = lerp(4, 22, m.deepPct);
+
+  // Vertical drift: latency → marks sink lower
+  const vertDrift = lerp(0, H * 0.15, m.latency);
+
+  for (let i = 0; i < markCount; i++) {
+    const mc = markColor(rng, m);
+    oil.stroke(mc[0], mc[1], mc[2]);
+
+    // Position — De Keyser places marks with deliberate asymmetry
+    let mx, my;
+    if (balance > 0.6) {
+      const gridX = (i % 2 === 0) ? -0.18 : 0.18;
+      const gridY = (i < 2) ? -0.18 : 0.18;
+      mx = gridX * W + (rng() - 0.5) * W * 0.12;
+      my = gridY * H + (rng() - 0.5) * H * 0.12 + vertDrift;
+    } else {
+      mx = (rng() - 0.5) * W * 0.65;
+      my = (rng() - 0.5) * H * 0.65 + vertDrift;
+    }
+
+    // Mark type vocabulary
+    const type = Math.floor(rng() * 5);
+    const scale = baseScale * (0.6 + rng() * 0.8);
+    const weight = weightBase * (0.7 + rng() * 0.6);
+
+    switch (type) {
+      case 0: { // Horizontal line
+        oil.pick('flatLarge');
+        oil.strokeWeight(weight);
+        oil.stroke(mc[0], mc[1], mc[2]);
+        const len = W * scale;
+        const angle = lerp(0, 0.3, tension) * (rng() < 0.5 ? 1 : -1);
+        if (confidence > 0.5) {
+          oil.line(mx - len / 2, my, mx + len / 2, my + Math.sin(angle) * len * 0.2);
+          oil.line(mx - len / 2, my + 1, mx + len / 2, my + 1 + Math.sin(angle) * len * 0.2);
+        } else {
+          const segs = 3 + Math.floor(rng() * 3);
+          const segLen = len / segs;
+          for (let s = 0; s < segs; s++) {
+            if (rng() > 0.25) {
+              const sx = mx - len / 2 + s * segLen;
+              oil.line(sx, my + (rng() - 0.5) * 5, sx + segLen * 0.65, my + (rng() - 0.5) * 5);
+            }
+          }
+        }
+        break;
+      }
+
+      case 1: { // Rectangle / window
+        oil.pick('flatMedium');
+        oil.strokeWeight(weight);
+        oil.stroke(mc[0], mc[1], mc[2]);
+        const rw = W * scale * 0.55;
+        const rh = H * scale * 0.45;
+        const sides = confidence > 0.4 ? 4 : 2 + Math.floor(rng() * 2);
+        const wobble = lerp(7, 1, confidence);
+        for (let rep = 0; rep < 2; rep++) {
+          if (sides >= 1) oil.line(mx - rw/2, my - rh/2 + (rng()-0.5)*wobble, mx + rw/2, my - rh/2 + (rng()-0.5)*wobble);
+          if (sides >= 2) oil.line(mx + rw/2 + (rng()-0.5)*wobble, my - rh/2, mx + rw/2 + (rng()-0.5)*wobble, my + rh/2);
+          if (sides >= 3) oil.line(mx + rw/2, my + rh/2 + (rng()-0.5)*wobble, mx - rw/2, my + rh/2 + (rng()-0.5)*wobble);
+          if (sides >= 4) oil.line(mx - rw/2 + (rng()-0.5)*wobble, my + rh/2, mx - rw/2 + (rng()-0.5)*wobble, my - rh/2);
+        }
+        break;
+      }
+
+      case 2: { // Vertical bar
+        oil.pick('flatMedium');
+        oil.strokeWeight(weight * 1.4);
+        oil.stroke(mc[0], mc[1], mc[2]);
+        const len = H * scale * 0.75;
+        const lean = lerp(0, 0.4, tension) * (rng() < 0.5 ? 1 : -1);
+        oil.line(mx, my - len / 2, mx + lean * len * 0.3, my + len / 2);
+        oil.line(mx + 1, my - len / 2, mx + 1 + lean * len * 0.3, my + len / 2);
+        break;
+      }
+
+      case 3: { // Dot / full stop
+        oil.pick('impasto');
+        oil.strokeWeight(weight * 2.8);
+        oil.stroke(mc[0], mc[1], mc[2]);
+        oil.line(mx, my, mx + 2, my + 1);
+        if (rng() > 0.5) {
+          oil.pick('round');
+          oil.strokeWeight(weight * 1.2);
+          oil.line(mx + 18 + rng() * 22, my + (rng()-0.5)*12, mx + 22 + rng()*22, my + (rng()-0.5)*12);
+        }
+        break;
+      }
+
+      case 4: { // Diagonal slash
+        oil.pick('filbertLarge');
+        oil.strokeWeight(weight * 1.1);
+        oil.stroke(mc[0], mc[1], mc[2]);
+        const len = Math.min(W, H) * scale * 0.65;
+        const angle = Math.PI * 0.25 + (rng() - 0.5) * 0.5;
+        if (confidence > 0.5) {
+          oil.line(mx - Math.cos(angle)*len/2, my - Math.sin(angle)*len/2,
+                   mx + Math.cos(angle)*len/2, my + Math.sin(angle)*len/2);
+        } else {
+          const segs = 2 + Math.floor(rng() * 2);
+          for (let s = 0; s < segs; s++) {
+            const t1 = s / segs, t2 = (s + 0.55) / segs;
+            oil.line(mx + Math.cos(angle)*len*(t1-0.5), my + Math.sin(angle)*len*(t1-0.5) + (rng()-0.5)*4,
+                     mx + Math.cos(angle)*len*(t2-0.5), my + Math.sin(angle)*len*(t2-0.5) + (rng()-0.5)*4);
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  // Erasure / correction marks — restless periods
+  if (m.restless > 0.35) {
+    const fc = fieldColor(rng, m);
+    oil.pick('filbertMedium');
+    const erasures = Math.floor((m.restless - 0.35) * 4);
+    for (let i = 0; i < erasures; i++) {
+      const eBase = 120 + Math.round(rng() * 20);
+      oil.stroke(eBase, eBase, eBase);
+      oil.strokeWeight(12 + rng() * 18);
+      const ex = (rng() - 0.5) * W * 0.45;
+      const ey = (rng() - 0.5) * H * 0.45 + vertDrift;
+      oil.line(ex - 8, ey, ex + 8 + rng() * 18, ey + (rng() - 0.5) * 6);
+    }
+  }
+
+  // Workout accent — one emphatic impasto gesture
+  if (m.workoutIntensity > 0.2) {
+    oil.pick('impasto');
+    const mc = markColor(rng, m);
+    oil.stroke(mc[0], mc[1], mc[2]);
+    oil.strokeWeight(lerp(5, 18, m.workoutIntensity));
+    const ax = (rng() - 0.5) * W * 0.35;
+    const ay = (rng() - 0.5) * H * 0.35 + vertDrift;
+    const len = lerp(25, 90, m.workoutIntensity);
+    const angle = rng() * Math.PI;
+    oil.line(ax, ay, ax + Math.cos(angle) * len, ay + Math.sin(angle) * len);
+  }
+}
+
+// === MAIN PAINTING FUNCTION ===
+function paintDay(p, dayData) {
+  const seed = hashStr(dayData.day);
+  const m = normalizeDay(dayData);
+
+  // Background — De Keyser's chalky white ground
+  const mood = (m.readiness + m.sleep + m.hrv) / 3;
+  const warm = m.temp > 0;
+
+  if (mood > 0.6) {
+    // Good day: luminous clean canvas
+    if (warm) {
+      p.background(245, 240, 232);
+    } else {
+      p.background(238, 240, 245);
+    }
+  } else if (mood > 0.35) {
+    // Middle: slightly dulled
+    p.background(235, 232, 226);
+  } else {
+    // Bad day: slightly darker ground
+    p.background(225, 222, 218);
+  }
+
+  // Pass 1: Field (sparse wash on bad days)
+  oil.seed(seed);
+  paintField(makeRNG(seed), m, CANVAS_W, CANVAS_H);
+  oil.flush();
+
+  // Pass 2: Marks (always on top)
+  oil.seed(seed + 7919);
+  paintMarks(makeRNG(seed + 7919), m, CANVAS_W, CANVAS_H);
+  oil.flush();
+}
+
+// === STATE ===
+let DATA = null;
+let currentIndex = 0;
+let p5instance = null;
+
+function updateInfo() {
+  const d = DATA.days[currentIndex];
+  const mood = ((d.readinessScore || 0) + (d.sleepScore || 0) + (d.hrv || 0)) / 3;
+  document.getElementById('info').textContent =
+    `${d.day}  \u00b7  ${currentIndex + 1}/${DATA.days.length}  \u00b7  rdy ${d.readinessScore}  slp ${d.sleepScore}  hrv ${d.hrv}  rhr ${d.avgHeartRate}`;
+}
+
+function navigate(delta) {
+  if (!DATA) return;
+  const newIdx = currentIndex + delta;
+  if (newIdx < 0 || newIdx >= DATA.days.length) return;
+  currentIndex = newIdx;
+  if (p5instance) p5instance.redraw();
+  updateInfo();
+}
+
+// === CANVAS SCALING ===
+function fitCanvas() {
+  const frame = document.getElementById('canvasFrame');
+  const wrap = document.getElementById('canvasWrap');
+  const mobile = window.innerWidth <= 640;
+  const maxH = window.innerHeight - (mobile ? 80 : 130);
+  const maxW = window.innerWidth - (mobile ? 16 : 80);
+  const s = Math.min(1, maxH / CANVAS_H, maxW / CANVAS_W);
+  frame.style.width = CANVAS_W + 'px';
+  frame.style.height = CANVAS_H + 'px';
+  frame.style.transform = `scale(${s})`;
+  wrap.style.width = (CANVAS_W * s) + 'px';
+  wrap.style.height = (CANVAS_H * s + 30) + 'px';
+}
+
+// === ABOUT OVERLAY ===
+document.getElementById('aboutBtn').addEventListener('click', () => {
+  document.getElementById('aboutOverlay').classList.add('open');
+});
+document.getElementById('aboutClose').addEventListener('click', () => {
+  document.getElementById('aboutOverlay').classList.remove('open');
+});
+document.getElementById('aboutOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) {
+    document.getElementById('aboutOverlay').classList.remove('open');
+  }
+});
+
+// === NAVIGATION ===
+document.getElementById('navLeft').addEventListener('click', () => navigate(-1));
+document.getElementById('navRight').addEventListener('click', () => navigate(1));
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') navigate(-1);
+  if (e.key === 'ArrowRight') navigate(1);
+  if (e.key === 'Escape') document.getElementById('aboutOverlay').classList.remove('open');
+});
+
+// Touch swipe
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 40) navigate(dx > 0 ? -1 : 1);
+}, { passive: true });
+
+// === BOOT ===
+fetch('data/daily-metrics.json').then(r => r.json()).then(data => {
+  DATA = data;
+  currentIndex = 0;
+
+  p5instance = new p5((p) => {
+    p.setup = function () {
+      const c = p.createCanvas(CANVAS_W, CANVAS_H, p.WEBGL);
+      c.parent('canvasHost');
+      p.noLoop();
+    };
+    p.draw = function () {
+      if (!DATA) return;
+      paintDay(p, DATA.days[currentIndex]);
+    };
+  });
+
+  fitCanvas();
+  updateInfo();
+  window.addEventListener('resize', fitCanvas);
+});
+</script>
+</body>
+</html>
